@@ -11,12 +11,26 @@ from datetime import datetime
 import traceback
 
 from master_algorithm import MasterAlgorithm
+import atexit
+import signal
+import sys
 
 app = Flask(__name__)
 CORS(app)
 
 # Initialize Master Algorithm lazily - don't create during server startup
 master = None
+
+def cleanup_ibkr():
+    """Clean up IBKR connections on shutdown"""
+    global master
+    if master and hasattr(master, 'factory'):
+        try:
+            print("[SERVER] Cleaning up IBKR connections...")
+            if hasattr(master.factory, '_ibkr_provider') and master.factory._ibkr_provider:
+                master.factory._ibkr_provider.disconnect()
+        except Exception as e:
+            print(f"[SERVER] Error during cleanup: {e}")
 
 def get_master():
     global master
@@ -26,6 +40,11 @@ def get_master():
         master = MasterAlgorithm()
         print("[SERVER] MasterAlgorithm created successfully")
     return master
+
+# Register cleanup handlers
+atexit.register(cleanup_ibkr)
+signal.signal(signal.SIGINT, lambda s, f: (cleanup_ibkr(), sys.exit(0)))
+signal.signal(signal.SIGTERM, lambda s, f: (cleanup_ibkr(), sys.exit(0)))
 
 @app.route('/')
 def index():
@@ -62,6 +81,14 @@ def master_analyze():
                 'result': result
             })
     
+    except RuntimeError as e:
+        # IBKR connection issues
+        print(f"IBKR Connection Error: {e}")
+        return jsonify({
+            'error': 'IBKR connection failed',
+            'message': str(e),
+            'solution': 'Please ensure TWS or IB Gateway is running and accepting API connections on port 7496 or 7497'
+        }), 503
     except Exception as e:
         print(f"Error in master_analyze: {e}")
         traceback.print_exc()
@@ -77,7 +104,7 @@ def engine_status():
         
         for engine_name in master_instance.engines:
             try:
-                engine = factory.create_engine(engine_name, 'yahoo')
+                engine = factory.create_engine(engine_name, 'ibkr')
                 status[engine_name] = {
                     'available': True,
                     'description': master_instance.engine_profiles[engine_name]['strength'],
@@ -96,6 +123,6 @@ def engine_status():
 
 if __name__ == '__main__':
     print("Starting Master Algorithm Web Server...")
-    print("Access at: http://localhost:8097")
+    print("Access at: http://localhost:8090")
     # Debug mode causes issues on Windows - turn it off
-    app.run(host='127.0.0.1', port=8087, debug=False, threaded=True)
+    app.run(host='127.0.0.1', port=8090, debug=False, threaded=False)

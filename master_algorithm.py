@@ -118,10 +118,17 @@ class MasterAlgorithm:
         for engine_name in self.engines:
             print(f"DEBUG: Processing engine '{engine_name}' for symbol '{symbol}'...")
             try:
-                print(f"DEBUG: Creating engine '{engine_name}' with MOCK provider (to avoid IBKR hang)...")
+                print(f"DEBUG: Creating engine '{engine_name}' with IBKR provider...")
                 print(f"DEBUG: Factory data providers: {list(self.factory.data_providers.keys())}")
-                engine = self.factory.create_engine(engine_name, 'mock')
-                print(f"DEBUG: Engine '{engine_name}' created successfully - Type: {type(engine).__name__}")
+                
+                # Try to create engine with IBKR
+                try:
+                    engine = self.factory.create_engine(engine_name, 'ibkr')
+                    print(f"DEBUG: Engine '{engine_name}' created successfully with IBKR - Type: {type(engine).__name__}")
+                except RuntimeError as e:
+                    print(f"ERROR: Cannot create engine '{engine_name}' - IBKR connection failed: {e}")
+                    failed_engines.append((engine_name, f"IBKR connection failed: {str(e)}"))
+                    continue
                 
                 print(f"DEBUG: Starting analysis with engine '{engine_name}' for symbol '{symbol}'...")
                 result = engine.analyze(symbol, period)

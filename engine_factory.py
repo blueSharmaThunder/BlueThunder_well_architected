@@ -8,10 +8,7 @@ from typing import Dict, Optional
 print("[ENGINE_FACTORY] Starting imports...")
 from data_provider import MarketDataProvider
 print("[ENGINE_FACTORY] Imported MarketDataProvider")
-# from ibkr_data_provider import IBKRDataProvider  # Import on demand to avoid blocking
-# from yahoo_data_provider import YahooDataProvider  # BAQVAS uses only IBKR
-from mock_data_provider import MockDataProvider
-print("[ENGINE_FACTORY] Imported MockDataProvider")
+# Import IBKR data provider on demand to avoid blocking
 
 # Import refactored engines - one at a time with debug
 print("[ENGINE_FACTORY] Importing quantum_analysis_engine_v2...")
@@ -66,24 +63,53 @@ class EngineFactory:
         # Create them lazily when actually requested
         self.data_providers = {}
         self._ibkr_provider = None
-        self._mock_provider = None
+        self._connection_error_count = 0
+        self._max_connection_errors = 3
         
         # Initialize engine configurations
         self._init_engine_configs()
         
-    def _get_mock_provider(self):
-        """Get mock data provider, creating it lazily"""
-        if self._mock_provider is None:
-            print("[FACTORY] Creating mock data provider...")
-            self._mock_provider = MockDataProvider()
-        return self._mock_provider
     
     def _get_ibkr_provider(self):
-        """Get IBKR data provider, creating it lazily"""
+        """Get IBKR data provider, creating it lazily with connection management"""
         if self._ibkr_provider is None:
             print("[FACTORY] Creating IBKR data provider...")
-            from ibkr_data_provider_fixed import IBKRDataProvider
-            self._ibkr_provider = IBKRDataProvider()
+            try:
+                from ibkr_data_provider_fixed import IBKRDataProvider
+                self._ibkr_provider = IBKRDataProvider()
+                # Test connection
+                if not self._ibkr_provider.is_connected():
+                    print("[FACTORY] WARNING: IBKR provider created but not connected")
+                    print("[FACTORY] Make sure TWS or IB Gateway is running on port 7496/7497")
+                # Reset error count on successful creation
+                self._connection_error_count = 0
+            except Exception as e:
+                self._connection_error_count += 1
+                print(f"[FACTORY] ERROR: Failed to create IBKR provider (attempt {self._connection_error_count}/{self._max_connection_errors}): {e}")
+                
+                if self._connection_error_count >= self._max_connection_errors:
+                    print("[FACTORY] ERROR: Max connection errors reached. Please check IBKR connection.")
+                    # Don't raise to prevent server crash
+                    # Return None and let engines handle it
+                    return None
+                    
+                raise RuntimeError(f"Cannot create IBKR data provider: {e}. Make sure TWS or IB Gateway is running.")
+        
+        # Check if existing provider is still connected
+        elif self._ibkr_provider and not self._ibkr_provider.is_connected():
+            print("[FACTORY] WARNING: IBKR provider disconnected, attempting to reconnect...")
+            try:
+                # Try to reconnect
+                self._ibkr_provider._get_connection()
+                if not self._ibkr_provider.is_connected():
+                    print("[FACTORY] ERROR: Failed to reconnect to IBKR")
+                    self._ibkr_provider = None
+                    return None
+            except Exception as e:
+                print(f"[FACTORY] ERROR: Reconnection failed: {e}")
+                self._ibkr_provider = None
+                return None
+                
         return self._ibkr_provider
     
     def _init_engine_configs(self):
@@ -136,7 +162,7 @@ class EngineFactory:
         
         Args:
             engine_name: Name of the engine ('quantum', 'grok')
-            data_provider_name: Name of data provider ('ibkr', 'yahoo'), 
+            data_provider_name: Name of data provider ('ibkr'), 
                                if None uses default for engine
         
         Returns:
@@ -151,15 +177,16 @@ class EngineFactory:
         if data_provider_name is None:
             data_provider_name = config['default_provider']
         
-        # Get data provider lazily
-        if data_provider_name == 'ibkr':
-            print(f"[ENGINE FACTORY] IBKR requested for {engine_name}, getting provider...")
-            data_provider = self._get_ibkr_provider()
-        elif data_provider_name == 'mock':
-            print(f"[ENGINE FACTORY] Mock requested for {engine_name}, getting provider...")
-            data_provider = self._get_mock_provider()
-        else:
-            raise ValueError(f"Unknown data provider: {data_provider_name}")
+        # Get data provider lazily - only IBKR supported
+        if data_provider_name != 'ibkr':
+            raise ValueError(f"Only IBKR data provider is supported. Got: {data_provider_name}")
+        
+        print(f"[ENGINE FACTORY] IBKR requested for {engine_name}, getting provider...")
+        data_provider = self._get_ibkr_provider()
+        
+        # Check if provider is available
+        if data_provider is None:
+            raise RuntimeError(f"IBKR data provider not available for {engine_name}. Check TWS/Gateway connection.")
         
         # Create engine with data provider
         engine_class = config['engine_class']

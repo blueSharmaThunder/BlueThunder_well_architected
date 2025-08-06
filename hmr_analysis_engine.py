@@ -151,8 +151,7 @@ class HumanMachineRelationEngine(MarketAnalysisEngine):
             'trend': indicators['trend']
         }])
         
-        # For demo purposes, use simpler logic
-        # In production, train the model on historical data
+        # Using rule-based logic for signal generation
         rsi = indicators['rsi']
         trend = indicators['trend']
         
