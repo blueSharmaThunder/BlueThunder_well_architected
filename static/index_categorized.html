@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Market Analyzer - Categorized View</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f0f23;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            border: 1px solid #2a2a4a;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .connection-status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .status-connected {
+            background: #1a4d2e;
+            color: #4ade80;
+            border: 1px solid #22c55e;
+        }
+        
+        .status-disconnected {
+            background: #4d1a1a;
+            color: #f87171;
+            border: 1px solid #ef4444;
+        }
+        
+        .controls {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid #2a2a4a;
+        }
+        
+        .control-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr;
+            gap: 20px;
+            align-items: end;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #a0a0a0;
+        }
+        
+        input, select {
+            padding: 12px;
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #0a0a1a;
+            color: #e0e0e0;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3a7bd5;
+            box-shadow: 0 0 0 3px rgba(58, 123, 213, 0.2);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .analyze-btn, .export-btn {
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform: translateY(0);
+        }
+        
+        .export-btn {
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+        }
+        
+        .export-btn.excel {
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+        }
+        
+        .analyze-btn:hover, .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(58, 123, 213, 0.4);
+        }
+        
+        .analyze-btn:disabled, .export-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            display: none;
+            color: #3a7bd5;
+            font-weight: 600;
+            margin-left: 15px;
+        }
+        
+        /* Category sections */
+        .category-section {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid #2a2a4a;
+        }
+        
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px 0;
+            user-select: none;
+        }
+        
+        .category-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1.4em;
+            font-weight: bold;
+        }
+        
+        .category-buy .category-title {
+            color: #4ade80;
+        }
+        
+        .category-sell .category-title {
+            color: #f87171;
+        }
+        
+        .category-hold .category-title {
+            color: #fbbf24;
+        }
+        
+        .category-arrow {
+            font-size: 1.2em;
+            transition: transform 0.3s ease;
+        }
+        
+        .category-section.collapsed .category-arrow {
+            transform: rotate(-90deg);
+        }
+        
+        .category-count {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .category-content {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            max-height: 5000px;
+            opacity: 1;
+        }
+        
+        .category-section.collapsed .category-content {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+        }
+        
+        .ticker-card {
+            background: #0a0a1a;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            border: 1px solid #2a2a4a;
+            position: relative;
+            overflow: visible;
+        }
+        
+        .ticker-card.error {
+            border-color: #ef4444;
+        }
+        
+        .ticker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            padding-right: 100px; /* Space for signal badge */
+        }
+        
+        .ticker-symbol {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #00d2ff;
+        }
+        
+        .ticker-price {
+            font-size: 1.8em;
+            font-weight: bold;
+            text-align: right;
+        }
+        
+        .chart-container {
+            background: #050510;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            height: 400px;
+            position: relative;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .metric {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2a2a4a;
+        }
+        
+        .metric-label {
+            font-size: 0.9em;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #e0e0e0;
+        }
+        
+        .positive {
+            color: #4ade80;
+        }
+        
+        .negative {
+            color: #f87171;
+        }
+        
+        .signal-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+            z-index: 10;
+        }
+        
+        .signal-buy {
+            background: #1a4d2e;
+            color: #4ade80;
+            border: 1px solid #22c55e;
+        }
+        
+        .signal-sell {
+            background: #4d1a1a;
+            color: #f87171;
+            border: 1px solid #ef4444;
+        }
+        
+        .signal-hold {
+            background: #4d3a1a;
+            color: #fbbf24;
+            border: 1px solid #f59e0b;
+        }
+        
+        .error-message {
+            background: #4d1a1a;
+            color: #f87171;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ef4444;
+            margin: 10px 0;
+        }
+        
+        .prediction-info {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2a2a4a;
+            margin-top: 15px;
+        }
+        
+        .prediction-info h4 {
+            color: #00d2ff;
+            margin-bottom: 10px;
+        }
+        
+        .price-targets {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2a2a4a;
+            margin-top: 15px;
+        }
+        
+        .price-targets h4 {
+            color: #fbbf24;
+            margin-bottom: 10px;
+        }
+        
+        .targets-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .target-item {
+            text-align: center;
+            padding: 10px;
+            background: #0a0a1a;
+            border-radius: 8px;
+            border: 1px solid #2a2a4a;
+        }
+        
+        .target-period {
+            font-size: 0.9em;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+        
+        .target-price {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #00d2ff;
+        }
+        
+        .target-change {
+            font-size: 0.9em;
+            margin-top: 3px;
+        }
+        
+        @media (max-width: 768px) {
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .category-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .targets-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .ticker-header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding-right: 0;
+            }
+            
+            .signal-badge {
+                position: static;
+                margin-top: 10px;
+                display: inline-block;
+            }
+        }
+        
+        .spinner {
+            border: 3px solid #1a1a2e;
+            border-top: 3px solid #3a7bd5;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .info-text {
+            color: #a0a0a0;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .export-controls {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid #2a2a4a;
+            display: none;
+        }
+        
+        .export-controls.show {
+            display: block;
+        }
+        
+        .export-controls h3 {
+            color: #00d2ff;
+            margin-bottom: 15px;
+        }
+        
+        .export-note {
+            color: #a0a0a0;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #a0a0a0;
+        }
+        
+        .summary-stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 1px solid #2a2a4a;
+            min-width: 150px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #a0a0a0;
+        }
+        
+        .ml-indicators {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(138, 43, 226, 0.1);
+            border: 1px solid rgba(138, 43, 226, 0.3);
+            border-radius: 8px;
+        }
+        
+        .ml-indicators h4 {
+            margin-bottom: 10px;
+            color: #a78bfa;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Quantum Market Analyzer</h1>
+            <p>Categorized View with Price Targets & Export Features</p>
+            <div id="connection-status" class="connection-status"></div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-grid">
+                <div class="form-group">
+                    <label for="symbols">Stock Symbols (comma-separated)</label>
+                    <input type="text" id="symbols" value="AAPL, MSFT, GOOGL, AMZN, NVDA, TSLA" placeholder="e.g., AAPL, MSFT, GOOGL, AMZN">
+                    <div class="info-text">Enter multiple tickers separated by commas</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="period">Analysis Period</label>
+                    <select id="period">
+                        <option value="3 M" selected>3 Months</option>
+                        <option value="6 M">6 Months</option>
+                        <option value="1 Y">1 Year</option>
+                        <option value="2 Y">2 Years</option>
+                        <option value="3 Y">3 Years</option>
+                        <option value="5 Y">5 Years</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="engine">Analysis Engine</label>
+                    <select id="engine">
+                        <option value="quantum" selected>Quantum (Technical)</option>
+                        <option value="grok">Quantum Grok (ML)</option>
+                        <option value="hmr">HMR (Human-Machine Relation)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="dataProvider">Data Source</label>
+                    <select id="dataProvider">
+                        <option value="ibkr" selected>IBKR (Real-time Market Data)</option>
+                        <option value="yahoo">Yahoo Finance (Delayed/Testing Only)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Analysis Options</label>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="use-quantum" checked>
+                        <label for="use-quantum">Quantum Predictions</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="use-ibkr" checked>
+                        <label for="use-ibkr">IBKR Data</label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <div class="button-group">
+                        <button class="analyze-btn" onclick="analyze()">
+                            Analyze Tickers
+                        </button>
+                    </div>
+                    <span class="loading" id="loading">
+                        <span class="spinner"></span>Analyzing...
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="export-controls" id="export-controls">
+            <h3>Export Analysis Results</h3>
+            <div class="button-group">
+                <button class="export-btn" onclick="exportPDF()">
+                    📄 Export PDF (with Charts)
+                </button>
+                <button class="export-btn excel" onclick="exportExcel()">
+                    📊 Export Excel (with Charts)
+                </button>
+            </div>
+            <div class="export-note">
+                📈 Exports include all charts, price targets, and analysis details
+            </div>
+        </div>
+        
+        <div id="summary-stats" class="summary-stats" style="display: none;"></div>
+        
+        <div id="results-container">
+            <div id="buy-category" class="category-section category-buy" style="display: none;">
+                <div class="category-header" onclick="toggleCategory('buy')">
+                    <div class="category-title">
+                        <span class="category-arrow">▼</span>
+                        <span>🟢 BUY Recommendations</span>
+                        <span class="category-count" id="buy-count">0</span>
+                    </div>
+                </div>
+                <div class="category-content" id="buy-content"></div>
+            </div>
+            
+            <div id="hold-category" class="category-section category-hold" style="display: none;">
+                <div class="category-header" onclick="toggleCategory('hold')">
+                    <div class="category-title">
+                        <span class="category-arrow">▼</span>
+                        <span>🟡 HOLD Recommendations</span>
+                        <span class="category-count" id="hold-count">0</span>
+                    </div>
+                </div>
+                <div class="category-content" id="hold-content"></div>
+            </div>
+            
+            <div id="sell-category" class="category-section category-sell" style="display: none;">
+                <div class="category-header" onclick="toggleCategory('sell')">
+                    <div class="category-title">
+                        <span class="category-arrow">▼</span>
+                        <span>🔴 SELL Recommendations</span>
+                        <span class="category-count" id="sell-count">0</span>
+                    </div>
+                </div>
+                <div class="category-content" id="sell-content"></div>
+            </div>
+            
+            <div id="error-category" class="category-section" style="display: none;">
+                <div class="category-header" onclick="toggleCategory('error')">
+                    <div class="category-title">
+                        <span class="category-arrow">▼</span>
+                        <span>⚠️ Analysis Errors</span>
+                        <span class="category-count" id="error-count">0</span>
+                    </div>
+                </div>
+                <div class="category-content" id="error-content"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let charts = {};
+        let hasResults = false;
+        let analysisResults = {};
+        
+        // Toggle category collapse/expand
+        function toggleCategory(category) {
+            const section = document.getElementById(`${category}-category`);
+            section.classList.toggle('collapsed');
+        }
+        
+        // Check IBKR connection status
+        async function checkConnection() {
+            try {
+                const dataProvider = document.getElementById('dataProvider').value;
+                const response = await fetch(`/api/connection_status?provider=${dataProvider}`);
+                const status = await response.json();
+                const statusDiv = document.getElementById('connection-status');
+                
+                // Check provider status
+                const providerStatus = status.provider_status && status.provider_status[dataProvider];
+                
+                if (providerStatus && providerStatus.connected) {
+                    statusDiv.className = 'connection-status status-connected';
+                    statusDiv.textContent = `✅ ${providerStatus.provider || dataProvider}`;
+                } else {
+                    statusDiv.className = 'connection-status status-disconnected';
+                    statusDiv.textContent = `⚠️ ${dataProvider} not connected`;
+                    if (providerStatus && providerStatus.error) {
+                        statusDiv.textContent += ` - ${providerStatus.error}`;
+                    }
+                }
+                
+                // Update market status if available
+                if (status.market_status) {
+                    const marketStatus = status.market_status.includes('OPEN') ? '🟢' : '🔴';
+                    statusDiv.textContent += ` | ${marketStatus} ${status.market_status}`;
+                }
+                
+                // Show architecture version
+                if (status.architecture_version) {
+                    statusDiv.title = status.architecture_version;
+                }
+            } catch (error) {
+                console.error('Connection check failed:', error);
+                const statusDiv = document.getElementById('connection-status');
+                statusDiv.className = 'connection-status status-disconnected';
+                statusDiv.textContent = '❌ Connection check failed';
+            }
+        }
+        
+        // Format currency
+        function formatCurrency(value) {
+            if (value === null || value === undefined || isNaN(value)) {
+                return '$0.00';
+            }
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(value);
+        }
+        
+        // Format percentage
+        function formatPercent(value) {
+            if (value === null || value === undefined || isNaN(value)) {
+                return '0.00%';
+            }
+            const sign = value >= 0 ? '+' : '';
+            return `${sign}${value.toFixed(2)}%`;
+        }
+        
+        // Get CSS class for positive/negative values
+        function getValueClass(value) {
+            return value >= 0 ? 'positive' : 'negative';
+        }
+        
+        // Normalize price targets to handle both old and new formats
+        function normalizePriceTargets(targets) {
+            if (!targets) return {};
+            
+            const normalized = {};
+            
+            // Map old format to new format
+            const keyMap = {
+                '1_day': '1d',
+                '7_day': '7d',
+                '15_day': '15d',
+                '30_day': '30d'
+            };
+            
+            // Check if we have the new format already
+            if (targets['1d'] && targets['1d'].target !== undefined) {
+                return targets; // Already in correct format
+            }
+            
+            // Convert from old format
+            Object.keys(targets).forEach(key => {
+                const newKey = keyMap[key] || key;
+                const targetData = targets[key];
+                
+                normalized[newKey] = {
+                    target: targetData.price || targetData.target || 0,
+                    change_pct: targetData.expected_return || targetData.change_pct || 0,
+                    lower: targetData.lower || 0,
+                    upper: targetData.upper || 0
+                };
+            });
+            
+            return normalized;
+        }
+        
+        // Create chart for a ticker with fixed date handling
+        function createChart(symbol, data) {
+            const canvasId = `chart-${symbol}`;
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) {
+                console.error(`Canvas not found for ${symbol}`);
+                return;
+            }
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Destroy existing chart if any
+            if (charts[symbol]) {
+                charts[symbol].destroy();
+            }
+            
+            // Prepare datasets
+            const datasets = [];
+            
+            // Ensure prices are numbers
+            const prices = data.chart_data.prices.map(p => parseFloat(p));
+            
+            // Historical data - parse dates properly
+            const historicalData = data.chart_data.dates.map((date, i) => ({
+                x: date, // Keep as string, let Chart.js parse it
+                y: prices[i]
+            }));
+            
+            datasets.push({
+                label: 'Historical Price',
+                data: historicalData,
+                borderColor: '#3a7bd5',
+                backgroundColor: 'rgba(58, 123, 213, 0.1)',
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 5,
+                tension: 0.1
+            });
+            
+            // Add prediction data if available
+            if (data.quantum_analysis && data.predictions) {
+                const lastHistoricalPoint = historicalData[historicalData.length - 1];
+                
+                // Main prediction line - start from last historical point
+                const predictionData = [{
+                    x: lastHistoricalPoint.x,
+                    y: lastHistoricalPoint.y
+                }];
+                
+                // Add future predictions
+                data.predictions.dates.forEach((date, i) => {
+                    predictionData.push({
+                        x: date,
+                        y: data.predictions.prices[i].price
+                    });
+                });
+                
+                datasets.push({
+                    label: 'Predicted Price',
+                    data: predictionData,
+                    borderColor: '#4ade80',
+                    backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    tension: 0.1
+                });
+                
+                // Upper confidence band
+                const upperBandData = [{
+                    x: lastHistoricalPoint.x,
+                    y: lastHistoricalPoint.y
+                }];
+                
+                data.predictions.dates.forEach((date, i) => {
+                    upperBandData.push({
+                        x: date,
+                        y: data.predictions.prices[i].upper
+                    });
+                });
+                
+                datasets.push({
+                    label: 'Upper Band',
+                    data: upperBandData,
+                    borderColor: 'rgba(74, 222, 128, 0.3)',
+                    backgroundColor: 'transparent',
+                    borderWidth: 1,
+                    borderDash: [2, 2],
+                    pointRadius: 0,
+                    fill: false
+                });
+                
+                // Lower confidence band
+                const lowerBandData = [{
+                    x: lastHistoricalPoint.x,
+                    y: lastHistoricalPoint.y
+                }];
+                
+                data.predictions.dates.forEach((date, i) => {
+                    lowerBandData.push({
+                        x: date,
+                        y: data.predictions.prices[i].lower
+                    });
+                });
+                
+                datasets.push({
+                    label: 'Lower Band',
+                    data: lowerBandData,
+                    borderColor: 'rgba(74, 222, 128, 0.3)',
+                    backgroundColor: 'rgba(74, 222, 128, 0.05)',
+                    borderWidth: 1,
+                    borderDash: [2, 2],
+                    pointRadius: 0,
+                    fill: '+1'
+                });
+            }
+            
+            // Create chart with proper time scale configuration
+            charts[symbol] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `${symbol} - Price Chart with Predictions`,
+                            color: '#e0e0e0',
+                            font: {
+                                size: 16
+                            }
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: '#e0e0e0'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    if (tooltipItems.length > 0) {
+                                        const dateStr = tooltipItems[0].raw.x;
+                                        const date = new Date(dateStr);
+                                        return date.toLocaleDateString('en-US', {
+                                            year: 'numeric',
+                                            month: 'short',
+                                            day: 'numeric'
+                                        });
+                                    }
+                                    return '';
+                                },
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += formatCurrency(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                parser: 'yyyy-MM-dd',
+                                tooltipFormat: 'MMM dd, yyyy',
+                                displayFormats: {
+                                    day: 'MMM dd',
+                                    month: 'MMM yyyy'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#a0a0a0',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            position: 'right',
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#a0a0a0',
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            console.log(`Chart created for ${symbol} with ${historicalData.length} data points`);
+        }
+        
+        // Display price targets
+        function displayPriceTargets(targets) {
+            if (!targets) return '';
+            
+            // Normalize targets to handle both old and new formats
+            targets = normalizePriceTargets(targets);
+            
+            return `
+                <div class="price-targets">
+                    <h4>Price Targets</h4>
+                    <div class="targets-grid">
+                        <div class="target-item">
+                            <div class="target-period">1 Day</div>
+                            <div class="target-price">${formatCurrency(targets['1d'].target)}</div>
+                            <div class="target-change ${getValueClass(targets['1d'].change_pct)}">
+                                ${formatPercent(targets['1d'].change_pct)}
+                            </div>
+                        </div>
+                        <div class="target-item">
+                            <div class="target-period">7 Days</div>
+                            <div class="target-price">${formatCurrency(targets['7d'].target)}</div>
+                            <div class="target-change ${getValueClass(targets['7d'].change_pct)}">
+                                ${formatPercent(targets['7d'].change_pct)}
+                            </div>
+                        </div>
+                        <div class="target-item">
+                            <div class="target-period">15 Days</div>
+                            <div class="target-price">${formatCurrency(targets['15d'].target)}</div>
+                            <div class="target-change ${getValueClass(targets['15d'].change_pct)}">
+                                ${formatPercent(targets['15d'].change_pct)}
+                            </div>
+                        </div>
+                        <div class="target-item">
+                            <div class="target-period">30 Days</div>
+                            <div class="target-price">${formatCurrency(targets['30d'].target)}</div>
+                            <div class="target-change ${getValueClass(targets['30d'].change_pct)}">
+                                ${formatPercent(targets['30d'].change_pct)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Display results for a single ticker
+        function displayTickerResult(data) {
+            if (data.error) {
+                return `
+                    <div class="ticker-card error">
+                        <div class="ticker-header">
+                            <div class="ticker-symbol">${data.symbol}</div>
+                        </div>
+                        <div class="error-message">
+                            ❌ ${data.error}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            const changePercent = data.period_stats.return_pct;
+            const signal = data.signal || 'HOLD';
+            
+            let html = `
+                <div class="ticker-card">
+                    ${data.quantum_analysis && data.signal ? 
+                        `<div class="signal-badge signal-${signal.toLowerCase()}">${signal}</div>` : ''}
+                    
+                    <div class="ticker-header">
+                        <div>
+                            <div class="ticker-symbol">${data.symbol}</div>
+                        </div>
+                        <div class="ticker-price ${getValueClass(changePercent)}">
+                            ${formatCurrency(data.current_price)}
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="chart-${data.symbol}"></canvas>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric">
+                            <div class="metric-label">Period Return</div>
+                            <div class="metric-value ${getValueClass(changePercent)}">
+                                ${formatPercent(changePercent)}
+                            </div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Volatility</div>
+                            <div class="metric-value">${data.period_stats.volatility.toFixed(1)}%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Period High</div>
+                            <div class="metric-value">${formatCurrency(data.period_stats.high)}</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Period Low</div>
+                            <div class="metric-value">${formatCurrency(data.period_stats.low)}</div>
+                        </div>
+                    </div>
+            `;
+            
+            // Add ML-specific indicators for Quantum Grok
+            if (data.engine === 'grok' && data.technical_indicators) {
+                const indicators = data.technical_indicators;
+                html += `
+                    <div class="ml-indicators">
+                        <h4>ML Analysis (Quantum Grok)</h4>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <div class="metric-label">ML Confidence</div>
+                                <div class="metric-value">${indicators.ml_confidence || 0}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Explosive Prob</div>
+                                <div class="metric-value">${indicators.explosive_probability || 0}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Low Vol</div>
+                                <div class="metric-value">${indicators.low_vol === 1 ? 'Yes' : 'No'}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Entropy</div>
+                                <div class="metric-value">${(indicators.entropy || 0).toFixed(3)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Add price targets if available
+            if (data.price_targets) {
+                html += displayPriceTargets(data.price_targets);
+            }
+            
+            // Add 30-day prediction summary
+            if (data.quantum_analysis && data.predictions) {
+                const predChange = data.predictions.change_pct;
+                html += `
+                    <div class="prediction-info">
+                        <h4>30-Day Forecast Summary</h4>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <div class="metric-label">Predicted Price</div>
+                                <div class="metric-value">${formatCurrency(data.predictions.final_price)}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Expected Change</div>
+                                <div class="metric-value ${getValueClass(predChange)}">
+                                    ${formatPercent(predChange)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+        
+        // Organize and display results by category
+        function displayCategorizedResults(results) {
+            // Clear previous results
+            ['buy', 'hold', 'sell', 'error'].forEach(category => {
+                document.getElementById(`${category}-content`).innerHTML = '';
+                document.getElementById(`${category}-category`).style.display = 'none';
+            });
+            
+            // Categorize results
+            const categorized = {
+                buy: [],
+                hold: [],
+                sell: [],
+                error: []
+            };
+            
+            results.forEach(result => {
+                if (result.error) {
+                    categorized.error.push(result);
+                } else {
+                    const signal = (result.signal || 'HOLD').toLowerCase();
+                    categorized[signal] = categorized[signal] || [];
+                    categorized[signal].push(result);
+                }
+            });
+            
+            // Display summary stats
+            const statsDiv = document.getElementById('summary-stats');
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value" style="color: #4ade80;">${categorized.buy.length}</div>
+                    <div class="stat-label">BUY</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: #fbbf24;">${categorized.hold.length}</div>
+                    <div class="stat-label">HOLD</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: #f87171;">${categorized.sell.length}</div>
+                    <div class="stat-label">SELL</div>
+                </div>
+                ${categorized.error.length > 0 ? `
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: #a0a0a0;">${categorized.error.length}</div>
+                        <div class="stat-label">ERRORS</div>
+                    </div>
+                ` : ''}
+            `;
+            statsDiv.style.display = 'flex';
+            
+            // Display each category
+            Object.entries(categorized).forEach(([category, items]) => {
+                if (items.length > 0) {
+                    const categoryDiv = document.getElementById(`${category}-category`);
+                    const contentDiv = document.getElementById(`${category}-content`);
+                    const countSpan = document.getElementById(`${category}-count`);
+                    
+                    categoryDiv.style.display = 'block';
+                    countSpan.textContent = items.length;
+                    
+                    items.forEach(item => {
+                        contentDiv.innerHTML += displayTickerResult(item);
+                    });
+                }
+            });
+            
+            // Create charts after DOM is updated
+            setTimeout(() => {
+                results.forEach(result => {
+                    if (!result.error && result.chart_data) {
+                        createChart(result.symbol, result);
+                    }
+                });
+            }, 100);
+        }
+        
+        // Main analysis function
+        async function analyze() {
+            const symbolsInput = document.getElementById('symbols').value;
+            const period = document.getElementById('period').value;
+            const useQuantum = document.getElementById('use-quantum').checked;
+            const useIbkr = document.getElementById('use-ibkr').checked;
+            
+            if (!symbolsInput.trim()) {
+                alert('Please enter at least one stock symbol');
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const analyzeBtn = document.querySelector('.analyze-btn');
+            const exportControls = document.getElementById('export-controls');
+            
+            // Show loading state
+            loading.style.display = 'inline';
+            analyzeBtn.disabled = true;
+            exportControls.classList.remove('show');
+            document.getElementById('summary-stats').style.display = 'none';
+            
+            try {
+                const engine = document.getElementById('engine').value;
+                const dataProvider = document.getElementById('dataProvider').value;
+                
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        symbols: symbolsInput,
+                        period: period,
+                        engine: engine,
+                        dataProvider: dataProvider,
+                        use_quantum: useQuantum,
+                        use_ibkr: useIbkr
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Analysis failed: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                analysisResults = data.results;
+                
+                // Display categorized results
+                displayCategorizedResults(data.results);
+                
+                // Show export controls if we have successful results
+                if (data.summary.successful > 0) {
+                    exportControls.classList.add('show');
+                    hasResults = true;
+                }
+                
+            } catch (error) {
+                document.getElementById('error-category').style.display = 'block';
+                document.getElementById('error-content').innerHTML = `
+                    <div class="ticker-card error">
+                        <div class="error-message">❌ Error: ${error.message}</div>
+                    </div>
+                `;
+            } finally {
+                loading.style.display = 'none';
+                analyzeBtn.disabled = false;
+            }
+        }
+        
+        // Export functions
+        async function exportPDF() {
+            if (!hasResults) {
+                alert('No analysis results to export');
+                return;
+            }
+            
+            try {
+                window.location.href = '/api/export/pdf';
+            } catch (error) {
+                alert('Failed to export PDF: ' + error.message);
+            }
+        }
+        
+        async function exportExcel() {
+            if (!hasResults) {
+                alert('No analysis results to export');
+                return;
+            }
+            
+            try {
+                window.location.href = '/api/export/excel';
+            } catch (error) {
+                alert('Failed to export Excel: ' + error.message);
+            }
+        }
+        
+        // Handle Enter key in symbols input
+        document.getElementById('symbols').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyze();
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkConnection();
+            // Check connection every 30 seconds
+            setInterval(checkConnection, 30000);
+            
+            // Update connection status when engine or provider changes
+            document.getElementById('engine').addEventListener('change', checkConnection);
+            document.getElementById('dataProvider').addEventListener('change', checkConnection);
+        });
+    </script>
+</body>
+</html>

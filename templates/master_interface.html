@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Algorithm - Market Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-right: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .master-signal {
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .signal-buy { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+        .signal-sell { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+        .signal-hold { background: #fff3cd; color: #856404; border: 2px solid #ffeaa7; }
+
+        .confidence-high { border-left: 5px solid #28a745; }
+        .confidence-medium { border-left: 5px solid #ffc107; }
+        .confidence-low { border-left: 5px solid #dc3545; }
+
+        .engine-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .engine-card {
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+        }
+
+        .engine-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .engine-signal {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .risk-assessment, .opportunity-assessment {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .risk-high { background: #f8d7da; border-left: 4px solid #dc3545; }
+        .risk-medium { background: #fff3cd; border-left: 4px solid #ffc107; }
+        .risk-low { background: #d4edda; border-left: 4px solid #28a745; }
+
+        .opportunity-high { background: #d1ecf1; border-left: 4px solid #17a2b8; }
+        .opportunity-medium { background: #e2e3e5; border-left: 4px solid #6c757d; }
+        .opportunity-low { background: #f8f9fa; border-left: 4px solid #dee2e6; }
+
+        .portfolio-summary {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .symbol-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .symbol-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .symbol-info h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .symbol-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .strength-score {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #667eea;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .engine-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Master Algorithm</h1>
+            <p>Intelligent Engine Fusion for Market Analysis</p>
+        </div>
+
+        <div class="card">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="symbols">Enter Stock Symbols (comma-separated):</label>
+                    <input type="text" id="symbols" placeholder="e.g., AAPL, MSFT, GOOGL, AMZN, NVDA" />
+                </div>
+                <button class="btn" onclick="analyzeSymbols()" id="analyzeBtn">
+                    🚀 Analyze with Master Algorithm
+                </button>
+                <button class="btn" onclick="loadExample()" style="background: #28a745;">
+                    📊 Load Example Portfolio
+                </button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Master Algorithm analyzing symbols...</p>
+            </div>
+
+            <div class="results" id="results">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function loadExample() {
+            document.getElementById('symbols').value = 'AAPL, MSFT, GOOGL, NVDA, TSLA';
+        }
+
+        async function analyzeSymbols() {
+            const symbolsInput = document.getElementById('symbols').value.trim();
+            if (!symbolsInput) {
+                alert('Please enter at least one symbol');
+                return;
+            }
+
+            const symbols = symbolsInput.split(',').map(s => s.trim().toUpperCase()).filter(s => s);
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/master-analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ symbols: symbols })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                }
+            } catch (error) {
+                showError('Failed to analyze symbols: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (data.type === 'single') {
+                displaySingleResult(data.result, resultsDiv);
+            } else {
+                displayPortfolioResults(data.result, resultsDiv);
+            }
+            
+            resultsDiv.style.display = 'block';
+        }
+
+        function displaySingleResult(analysis, container) {
+            const signal = analysis.master_signal;
+            const confidence = analysis.master_confidence;
+            const agreement = analysis.agreement_score;
+            
+            container.innerHTML = `
+                <h2>📊 Master Analysis: ${analysis.symbol}</h2>
+                
+                <div class="master-signal signal-${signal.toLowerCase()} confidence-${confidence.toLowerCase()}">
+                    ${signal} (${confidence} Confidence)
+                    <br><small>Agreement: ${agreement.toFixed(0)}% (${analysis.consensus_analysis.engines_agreeing}/${analysis.engines_used} engines)</small>
+                </div>
+
+                <div class="engine-grid">
+                    ${Object.entries(analysis.individual_predictions).map(([engine, pred]) => `
+                        <div class="engine-card">
+                            <div class="engine-name">${engine.toUpperCase()}</div>
+                            <div class="engine-signal signal-${pred.signal.toLowerCase()}">${pred.signal}</div>
+                            <div style="font-size: 0.9rem; color: #666;">${pred.confidence} confidence</div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="risk-assessment risk-${analysis.risk_assessment.risk_level.toLowerCase()}">
+                    <strong>Risk Assessment: ${analysis.risk_assessment.risk_level}</strong>
+                    ${analysis.risk_assessment.risk_factors.length > 0 ? 
+                        '<ul>' + analysis.risk_assessment.risk_factors.map(f => `<li>${f}</li>`).join('') + '</ul>' : 
+                        '<p>No significant risk factors identified.</p>'
+                    }
+                </div>
+
+                <div class="opportunity-assessment opportunity-${analysis.opportunity_assessment.opportunity_level.toLowerCase()}">
+                    <strong>Opportunity Assessment: ${analysis.opportunity_assessment.opportunity_level}</strong>
+                    ${analysis.opportunity_assessment.opportunity_factors.length > 0 ? 
+                        '<ul>' + analysis.opportunity_assessment.opportunity_factors.map(f => `<li>${f}</li>`).join('') + '</ul>' : 
+                        '<p>No significant opportunities identified.</p>'
+                    }
+                </div>
+
+                ${analysis.price_targets && Object.keys(analysis.price_targets).length > 0 ? `
+                    <div style="background: #e8f4fd; padding: 15px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #17a2b8;">
+                        <strong>🎯 Intelligent Price Targets (Consensus)</strong>
+                        ${Object.entries(analysis.price_targets).map(([horizon, target]) => `
+                            <div style="margin-top: 10px; padding: 10px; background: white; border-radius: 5px;">
+                                <strong>${horizon.replace('_', ' ').toUpperCase()}:</strong> 
+                                $${target.consensus_target} (${target.consensus_change > 0 ? '+' : ''}${target.consensus_change}%)
+                                <div style="font-size: 0.9rem; color: #666; margin-top: 5px;">
+                                    Conservative: $${target.conservative_target} (${target.conservative_change > 0 ? '+' : ''}${target.conservative_change}%) | 
+                                    Aggressive: $${target.aggressive_target} (${target.aggressive_change > 0 ? '+' : ''}${target.aggressive_change}%)
+                                    <br>Confidence: ${target.consensus_confidence} | ${target.engines_contributing} engines contributing
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <strong>💡 Master Recommendation:</strong>
+                    <p style="margin-top: 10px;">${analysis.recommendation}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                        <span style="font-weight: bold; color: #667eea;">Strength Score: ${analysis.strength_score || 0}</span>
+                        <span style="font-size: 0.9rem; color: #666;">
+                            ${analysis.master_confidence} confidence | ${analysis.agreement_score.toFixed(0)}% agreement
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayPortfolioResults(results, container) {
+            const summary = results.portfolio_summary;
+            
+            container.innerHTML = `
+                <h2>📈 Portfolio Analysis Results</h2>
+                
+                <div class="portfolio-summary">
+                    <h3>Portfolio Summary</h3>
+                    <p><strong>Symbols Analyzed:</strong> ${summary.total_symbols}</p>
+                    <p><strong>Signal Distribution:</strong> ${Object.entries(summary.signal_distribution).map(([signal, count]) => `${signal}: ${count}`).join(', ')}</p>
+                    <p><strong>High-Strength Signals:</strong> ${summary.high_strength_count}</p>
+                </div>
+
+                ${summary.top_recommendations.buy.length > 0 ? `
+                    <div style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4>🚀 Top BUY Recommendations</h4>
+                        ${summary.top_recommendations.buy.slice(0, 3).map((rec, i) => `
+                            <p>${i+1}. <strong>${rec.symbol}</strong> (Strength: ${rec.strength.toFixed(0)}, ${rec.confidence} confidence)</p>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                ${summary.top_recommendations.sell.length > 0 ? `
+                    <div style="background: #f8d7da; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4>⚠️ Top SELL Recommendations</h4>
+                        ${summary.top_recommendations.sell.slice(0, 3).map((rec, i) => `
+                            <p>${i+1}. <strong>${rec.symbol}</strong> (Strength: ${rec.strength.toFixed(0)}, ${rec.confidence} confidence)</p>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h4>💡 Portfolio Insights</h4>
+                    ${summary.portfolio_insights.map(insight => `<p>• ${insight}</p>`).join('')}
+                </div>
+
+                <h3>Individual Symbol Details</h3>
+                <div class="symbol-list">
+                    ${results.individual_analyses.slice(0, 10).map(analysis => `
+                        <div class="symbol-item" onclick="showSymbolDetails('${analysis.symbol}', ${JSON.stringify(analysis).replace(/"/g, '&quot;')})">
+                            <div class="symbol-info">
+                                <h4>${analysis.symbol}</h4>
+                                <div class="symbol-details">
+                                    ${analysis.master_signal} (${analysis.master_confidence}) | 
+                                    ${analysis.agreement_score.toFixed(0)}% agreement
+                                </div>
+                            </div>
+                            <div class="strength-score">${analysis.strength_score ? analysis.strength_score.toFixed(0) : 0}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function showSymbolDetails(symbol, analysisData) {
+            const analysis = JSON.parse(analysisData.replace(/&quot;/g, '"'));
+            
+            // Create modal or expand section with detailed analysis
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.5); z-index: 1000;
+                display: flex; align-items: center; justify-content: center;
+                padding: 20px;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; max-width: 800px; max-height: 80%; overflow-y: auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2>${symbol} - Detailed Analysis</h2>
+                        <button onclick="this.closest('.modal').remove()" style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer;">×</button>
+                    </div>
+                    <div id="modal-content"></div>
+                </div>
+            `;
+            modal.className = 'modal';
+            
+            document.body.appendChild(modal);
+            displaySingleResult(analysis, modal.querySelector('#modal-content'));
+        }
+
+        function showError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="error">
+                    <strong>Error:</strong> ${message}
+                </div>
+            `;
+            resultsDiv.style.display = 'block';
+        }
+
+        // Load example on page load
+        window.addEventListener('load', () => {
+            loadExample();
+        });
+    </script>
+</body>
+</html>
